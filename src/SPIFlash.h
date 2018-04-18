@@ -27,121 +27,8 @@
 
 #ifndef SPIFLASH_H
 #define SPIFLASH_H
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~//
-//     Uncomment the code below to run a diagnostic if your flash 	  //
-//                         does not respond                           //
-//                                                                    //
-//      Error codes will be generated and returned on functions       //
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~//
-#define RUNDIAGNOSTIC                                               //
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~//
 
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~//
-//   Uncomment the code below to increase the speed of the library    //
-//                  by disabling _notPrevWritten()                    //
-//                                                                    //
-// Make sure the sectors being written to have been erased beforehand //
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~//
-//#define HIGHSPEED                                                   //
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~//
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~//
-//   Uncomment the code below to disable overflow and force data      //
-//   to only be written to the last address of the flash memory       //
-//    and not rollover to address 0x00 when the end is reached        //
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~//
-//#define DISABLEOVERFLOW                                             //
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~//
-
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~//
-//   Comment out the code below to disable DMA mode on SAMD based     //
-//                            platforms                               //
-//                                                                    //
-//   Change the ZERO_SPISERCOM define below to use other SPI ports    //
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~//
-//#define ENABLEZERODMA                                               //
-//#define ZERO_SPISERCOM SERCOM4                                      //
-//~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~//
-#define PRINTNAMECHANGEALERT
-
-  #include <Arduino.h>
-  #include "defines.h"
-  #include <SPI.h>
-
-#if defined (ARDUINO_ARCH_SAM)
-  #include <malloc.h>
-  #include <stdlib.h>
-  #include <stdio.h>
-#endif
-
-#if defined (BOARD_RTL8195A)
-  #ifdef __cplusplus
-    extern "C" {
-  #endif
-
-  #include "gpio_api.h"
-  #include "PinNames.h"
-
-  #ifdef __cplusplus
-    }
-  #endif
-#endif
-
-#ifndef ARCH_STM32
-  #if defined(ARDUINO_ARCH_STM32) || defined(__STM32F1__) || defined(STM32F1) || defined(STM32F3) || defined(STM32F4) || defined(STM32F0xx)
-    #define ARCH_STM32
-  #endif
-#endif
-#if defined (ARDUINO_ARCH_SAM) || defined (ARDUINO_ARCH_SAMD) || defined (ARDUINO_ARCH_ESP8266) || defined (SIMBLEE) || defined (ARDUINO_ARCH_ESP32) || defined (BOARD_RTL8195A) || defined(ARCH_STM32) || defined(ESP32)
-// RTL8195A included - @boseji <salearj@hotmail.com> 02.03.17
-  #define _delay_us(us) delayMicroseconds(us)
-#else
-  #include <util/delay.h>
-#endif
-
-// Defines and variables specific to SAM architecture
-#if defined (ARDUINO_ARCH_SAM)
-  #define CHIP_SELECT   digitalWrite(csPin, LOW);
-  #define CHIP_DESELECT digitalWrite(csPin, HIGH);
-  #define xfer   _dueSPITransfer
-  #define BEGIN_SPI _dueSPIBegin();
-  extern char _end;
-  extern "C" char *sbrk(int i);
-  //char *ramstart=(char *)0x20070000;
-  //char *ramend=(char *)0x20088000;
-
-// Specific access configuration for Chip select pin. Includes specific to RTL8195A to access GPIO HAL - @boseji <salearj@hotmail.com> 02.03.17
-#elif defined (BOARD_RTL8195A)
-  #ifdef __cplusplus
-    extern "C" {
-  #endif
-
-  #include "gpio_api.h"
-  #include "PinNames.h"
-
-  #ifdef __cplusplus
-    }
-  #endif
-  #define CHIP_SELECT   gpio_write(&csPin, 0);
-  #define CHIP_DESELECT gpio_write(&csPin, 1);
-  #define xfer(n)   SPI.transfer(n)
-  #define BEGIN_SPI SPI.begin();
-
-// Defines and variables specific to ARM architecture
-#elif defined (ARDUINO_ARCH_SAMD) || defined(ARCH_STM32)
-  #define CHIP_SELECT   digitalWrite(csPin, LOW);
-  #define CHIP_DESELECT digitalWrite(csPin, HIGH);
-  #define xfer(n)   _spi->transfer(n)
-  #define BEGIN_SPI _spi->begin();
-#else
-  #define CHIP_SELECT   digitalWrite(csPin, LOW);
-  #define CHIP_DESELECT digitalWrite(csPin, HIGH);
-  #define xfer(n)   SPI.transfer(n)
-  #define BEGIN_SPI SPI.begin();
-#endif
-
-#define LIBVER 3
-#define LIBSUBVER 2
-#define BUGFIXVER 0
+#include "SPIMemory.h"
 
 class SPIFlash {
 public:
@@ -217,7 +104,6 @@ public:
   //uint32_t freeRAM(void);
 //#endif
   //------------------------------- Public variables ------------------------------------//
-bool       sdfpPresent = false;
 
 private:
 #if defined (ARDUINO_ARCH_SAM)
@@ -245,8 +131,6 @@ private:
 #endif
   //------------------------------- Private functions -----------------------------------//
   void     _troubleshoot(uint8_t _code, bool printoverride = false);
-  void     _printErrorCode(void);
-  void     _printSupportLink(void);
   void     _endSPI(void);
   bool     _disableGlobalBlockProtect(void);
   bool     _isChipPoweredDown(void);
@@ -271,16 +155,6 @@ private:
   uint8_t  _readStat1(void);
   uint8_t  _readStat2(void);
   uint8_t  _readStat3(void);
-  bool     _getSFDPTable(uint32_t _address, uint8_t *data_buffer, uint8_t numberOfDWords);
-  uint32_t _getSFDPdword(uint32_t _address, uint8_t dWordNumber);
-  uint16_t _getSFDPword(uint32_t _address, uint8_t dWordNumber, uint8_t startByte);
-  uint8_t  _getSFDPbyte(uint32_t _address, uint8_t dWordNumber, uint8_t byteNumber);
-  bool     _getSFDPbit(uint32_t _address, uint8_t dWordNumber, uint8_t bitNumber);
-  uint32_t _getSFDPTableAddr(uint32_t paramHeaderNum);
-  bool     _checkForSFDP(void);
-  bool     _readSFDPParam(void);
-  bool     _getSFDPFlashParam(void);
-  bool     _getSFDPFlashInstructions(void);
   template <class T> bool _write(uint32_t _addr, const T& value, uint32_t _sz, bool errorCheck, uint8_t _dataType);
   template <class T> bool _read(uint32_t _addr, T& value, uint32_t _sz, bool fastRead = false, uint8_t _dataType = 0x00);
   //template <class T> bool _writeErrorCheck(uint32_t _addr, const T& value);
@@ -484,6 +358,9 @@ template <class T> bool SPIFlash::_write(uint32_t _addr, const T& value, uint32_
 //  3. _sz --> Size of the variable in bytes (1 byte = 8 bits)
 //  4. fastRead --> defaults to false - executes _beginFastRead() if set to true
 template <class T> bool SPIFlash::_read(uint32_t _addr, T& value, uint32_t _sz, bool fastRead, uint8_t _dataType) {
+  #ifdef RUNDIAGNOSTIC
+    _spifuncruntime = micros();
+  #endif
   if (!_prep(READDATA, _addr, _sz)) {
     return false;
   }
@@ -513,8 +390,10 @@ template <class T> bool SPIFlash::_read(uint32_t _addr, T& value, uint32_t _sz, 
       }
       _endSPI();
     }
-    return true;
   }
+  #ifdef RUNDIAGNOSTIC
+    _spifuncruntime = micros() - _spifuncruntime;
+  #endif
   return true;
 }
 
