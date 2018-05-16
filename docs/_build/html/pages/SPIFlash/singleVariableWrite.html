@@ -8,7 +8,7 @@
   
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   
-  <title>Single variable read functions &mdash; SPIMemory 0 documentation</title>
+  <title>Single variable write functions &mdash; SPIMemory 0 documentation</title>
   
 
   
@@ -110,7 +110,7 @@
 <li class="toctree-l2 current"><a class="reference internal" href="writeFunc.html">Write functions</a><ul class="current">
 <li class="toctree-l3"><a class="reference internal" href="dataIndependentWrite.html">Data type-independent write function</a></li>
 <li class="toctree-l3 current"><a class="reference internal" href="dataDependentWrite.html">Data type-dependent write functions</a><ul class="current">
-<li class="toctree-l4 current"><a class="current reference internal" href="#">Single variable read functions</a></li>
+<li class="toctree-l4 current"><a class="current reference internal" href="#">Single variable write functions</a></li>
 <li class="toctree-l4"><a class="reference internal" href="arrayWrite.html">Array write functions</a></li>
 </ul>
 </li>
@@ -177,7 +177,7 @@
         
           <li><a href="dataDependentWrite.html">Data type-dependent write functions</a> &raquo;</li>
         
-      <li>Single variable read functions</li>
+      <li>Single variable write functions</li>
     
     
       <li class="wy-breadcrumbs-aside">
@@ -205,72 +205,72 @@
           <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
            <div itemprop="articleBody">
             
-  <div class="section" id="single-variable-read-functions">
-<h1>Single variable read functions<a class="headerlink" href="#single-variable-read-functions" title="Permalink to this headline">¶</a></h1>
-<p>These functions are designed to read a single variable - of a specific data type - from the flash memory. Each supported type of variable has a function specific to it - as listed below:</p>
+  <div class="section" id="single-variable-write-functions">
+<h1>Single variable write functions<a class="headerlink" href="#single-variable-write-functions" title="Permalink to this headline">¶</a></h1>
+<p>These functions are designed to write a single variable - of a specific data type - to the flash memory. Each supported data type has a function specific to it - as listed below:</p>
 <dl class="function">
-<dt id="_CPPv38readByte8uint32_tb">
-<span id="_CPPv28readByte8uint32_tb"></span><span id="readByte__uint32_t.b"></span>uint8_t <code class="descname">readByte</code><span class="sig-paren">(</span>uint32_t <em>_addr</em>, bool <em>fastRead</em> = false<span class="sig-paren">)</span><br /></dt>
+<dt id="_CPPv39writeByte8uint32_t7uint8_tb">
+<span id="_CPPv29writeByte8uint32_t7uint8_tb"></span><span id="writeByte__uint32_t.uint8_t.b"></span>bool <code class="descname">writeByte</code><span class="sig-paren">(</span>uint32_t <em>_addr</em>, uint8_t <em>data</em>, bool <em>errorCheck</em> = true<span class="sig-paren">)</span><a class="headerlink" href="#_CPPv39writeByte8uint32_t7uint8_tb" title="Permalink to this definition">¶</a><br /></dt>
 <dd></dd></dl>
 
 <ul class="simple">
-<li>Reads an unsigned 8 bit integer (a <code class="docutils literal notranslate"><span class="pre">byte</span></code>) from the address specified, and returns it.</li>
+<li>Writes an unsigned 8 bit integer - a <code class="docutils literal notranslate"><span class="pre">byte</span></code>- to the address specified.</li>
 </ul>
 <dl class="function">
-<dt id="_CPPv38readChar8uint32_tb">
-<span id="_CPPv28readChar8uint32_tb"></span><span id="readChar__uint32_t.b"></span>int8_t <code class="descname">readChar</code><span class="sig-paren">(</span>uint32_t <em>_addr</em>, bool <em>fastRead</em> = false<span class="sig-paren">)</span><br /></dt>
+<dt id="_CPPv39writeChar8uint32_t6int8_tb">
+<span id="_CPPv29writeChar8uint32_t6int8_tb"></span><span id="writeChar__uint32_t.int8_t.b"></span>bool <code class="descname">writeChar</code><span class="sig-paren">(</span>uint32_t <em>_addr</em>, int8_t <em>data</em>, bool <em>errorCheck</em> = true<span class="sig-paren">)</span><a class="headerlink" href="#_CPPv39writeChar8uint32_t6int8_tb" title="Permalink to this definition">¶</a><br /></dt>
 <dd></dd></dl>
 
 <ul class="simple">
-<li>Reads a signed 8 bit integer (a <code class="docutils literal notranslate"><span class="pre">char</span></code>) from the address specified, and returns it.</li>
+<li>Writes a signed 8 bit integer - a <code class="docutils literal notranslate"><span class="pre">char</span></code>- to the address specified.</li>
 </ul>
 <dl class="function">
-<dt id="_CPPv39readShort8uint32_tb">
-<span id="_CPPv29readShort8uint32_tb"></span><span id="readShort__uint32_t.b"></span>int16_t <code class="descname">readShort</code><span class="sig-paren">(</span>uint32_t <em>_addr</em>, bool <em>fastRead</em> = false<span class="sig-paren">)</span><br /></dt>
+<dt id="_CPPv310writeShort8uint32_t7int16_tb">
+<span id="_CPPv210writeShort8uint32_t7int16_tb"></span><span id="writeShort__uint32_t.int16_t.b"></span>bool <code class="descname">writeShort</code><span class="sig-paren">(</span>uint32_t <em>_addr</em>, int16_t <em>data</em>, bool <em>errorCheck</em> = true<span class="sig-paren">)</span><a class="headerlink" href="#_CPPv310writeShort8uint32_t7int16_tb" title="Permalink to this definition">¶</a><br /></dt>
 <dd></dd></dl>
 
 <ul class="simple">
-<li>Reads a signed 16 bit integer (a <code class="docutils literal notranslate"><span class="pre">short</span></code>) from the address specified, and returns it.</li>
+<li>Writes a signed 16 bit integer - a <code class="docutils literal notranslate"><span class="pre">short</span></code>- to the address specified.</li>
 </ul>
 <dl class="function">
-<dt id="_CPPv38readWord8uint32_tb">
-<span id="_CPPv28readWord8uint32_tb"></span><span id="readWord__uint32_t.b"></span>uint16_t <code class="descname">readWord</code><span class="sig-paren">(</span>uint32_t <em>_addr</em>, bool <em>fastRead</em> = false<span class="sig-paren">)</span><br /></dt>
+<dt id="_CPPv39writeWord8uint32_t8uint16_tb">
+<span id="_CPPv29writeWord8uint32_t8uint16_tb"></span><span id="writeWord__uint32_t.uint16_t.b"></span>bool <code class="descname">writeWord</code><span class="sig-paren">(</span>uint32_t <em>_addr</em>, uint16_t <em>data</em>, bool <em>errorCheck</em> = true<span class="sig-paren">)</span><a class="headerlink" href="#_CPPv39writeWord8uint32_t8uint16_tb" title="Permalink to this definition">¶</a><br /></dt>
 <dd></dd></dl>
 
 <ul class="simple">
-<li>Reads an unsigned 16 bit integer (a <code class="docutils literal notranslate"><span class="pre">word</span></code>) from the address specified, and returns it.</li>
+<li>Writes an unsigned 16 bit integer - a <code class="docutils literal notranslate"><span class="pre">word</span></code>- to the address specified.</li>
 </ul>
 <dl class="function">
-<dt id="_CPPv38readLong8uint32_tb">
-<span id="_CPPv28readLong8uint32_tb"></span><span id="readLong__uint32_t.b"></span>int32_t <code class="descname">readLong</code><span class="sig-paren">(</span>uint32_t <em>_addr</em>, bool <em>fastRead</em> = false<span class="sig-paren">)</span><br /></dt>
+<dt id="_CPPv39writeLong8uint32_t7int32_tb">
+<span id="_CPPv29writeLong8uint32_t7int32_tb"></span><span id="writeLong__uint32_t.int32_t.b"></span>bool <code class="descname">writeLong</code><span class="sig-paren">(</span>uint32_t <em>_addr</em>, int32_t <em>data</em>, bool <em>errorCheck</em> = true<span class="sig-paren">)</span><a class="headerlink" href="#_CPPv39writeLong8uint32_t7int32_tb" title="Permalink to this definition">¶</a><br /></dt>
 <dd></dd></dl>
 
 <ul class="simple">
-<li>Reads a signed 32 bit integer (a <code class="docutils literal notranslate"><span class="pre">long</span></code>) from the address specified, and returns it.</li>
+<li>Writes a signed 32 bit integer - a <code class="docutils literal notranslate"><span class="pre">long</span></code>- to the address specified.</li>
 </ul>
 <dl class="function">
-<dt id="_CPPv39readULong8uint32_tb">
-<span id="_CPPv29readULong8uint32_tb"></span><span id="readULong__uint32_t.b"></span>uint32_t <code class="descname">readULong</code><span class="sig-paren">(</span>uint32_t <em>_addr</em>, bool <em>fastRead</em> = false<span class="sig-paren">)</span><br /></dt>
+<dt id="_CPPv310writeULong8uint32_t8uint32_tb">
+<span id="_CPPv210writeULong8uint32_t8uint32_tb"></span><span id="writeULong__uint32_t.uint32_t.b"></span>bool <code class="descname">writeULong</code><span class="sig-paren">(</span>uint32_t <em>_addr</em>, uint32_t <em>data</em>, bool <em>errorCheck</em> = true<span class="sig-paren">)</span><a class="headerlink" href="#_CPPv310writeULong8uint32_t8uint32_tb" title="Permalink to this definition">¶</a><br /></dt>
 <dd></dd></dl>
 
 <ul class="simple">
-<li>Reads an unsigned 32 bit integer (an <code class="docutils literal notranslate"><span class="pre">unsigned</span> <span class="pre">long</span></code>) from the address specified, and returns it.</li>
+<li>Writes an unsigned 32 bit integer - an <code class="docutils literal notranslate"><span class="pre">unsigned</span> <span class="pre">long</span></code>- to the address specified.</li>
 </ul>
 <dl class="function">
-<dt id="_CPPv39readFloat8uint32_tb">
-<span id="_CPPv29readFloat8uint32_tb"></span><span id="readFloat__uint32_t.b"></span>float <code class="descname">readFloat</code><span class="sig-paren">(</span>uint32_t <em>_addr</em>, bool <em>fastRead</em> = false<span class="sig-paren">)</span><br /></dt>
+<dt id="_CPPv310writeFloat8uint32_tfb">
+<span id="_CPPv210writeFloat8uint32_tfb"></span><span id="writeFloat__uint32_t.float.b"></span>bool <code class="descname">writeFloat</code><span class="sig-paren">(</span>uint32_t <em>_addr</em>, float <em>data</em>, bool <em>errorCheck</em> = true<span class="sig-paren">)</span><a class="headerlink" href="#_CPPv310writeFloat8uint32_tfb" title="Permalink to this definition">¶</a><br /></dt>
 <dd></dd></dl>
 
 <ul class="simple">
-<li>Reads a <code class="docutils literal notranslate"><span class="pre">float</span></code> from the address specified, and returns it.</li>
+<li>Writes a <code class="docutils literal notranslate"><span class="pre">float</span></code> to the address specified.</li>
 </ul>
 <dl class="function">
-<dt id="_CPPv37readStr8uint32_tR6Stringb">
-<span id="_CPPv27readStr8uint32_tR6Stringb"></span><span id="readStr__uint32_t.StringR.b"></span>bool <code class="descname">readStr</code><span class="sig-paren">(</span>uint32_t <em>_addr</em>, String &amp;<em>data</em>, bool <em>fastRead</em> = false<span class="sig-paren">)</span><br /></dt>
+<dt id="_CPPv38writeStr8uint32_tR6Stringb">
+<span id="_CPPv28writeStr8uint32_tR6Stringb"></span><span id="writeStr__uint32_t.StringR.b"></span>bool <code class="descname">writeStr</code><span class="sig-paren">(</span>uint32_t <em>_addr</em>, String &amp;<em>data</em>, bool <em>errorCheck</em> = true<span class="sig-paren">)</span><a class="headerlink" href="#_CPPv38writeStr8uint32_tR6Stringb" title="Permalink to this definition">¶</a><br /></dt>
 <dd></dd></dl>
 
 <ul class="simple">
-<li>Reads an <code class="docutils literal notranslate"><span class="pre">String</span></code> from the address specified, and returns it.</li>
+<li>Writes a <code class="docutils literal notranslate"><span class="pre">String</span></code> to the address specified.</li>
 </ul>
 <div class="section" id="parameters-mandatory-optional">
 <h2>Parameters <code class="docutils literal notranslate"><span class="pre">Mandatory</span> <span class="pre">&amp;</span> <span class="pre">Optional</span></code><a class="headerlink" href="#parameters-mandatory-optional" title="Permalink to this headline">¶</a></h2>
@@ -279,17 +279,27 @@
 <span id="_CPPv25_addr"></span><span id="_addr__uint32_t"></span>uint32_t <code class="descname">_addr</code><br /></dt>
 <dd></dd></dl>
 
-<p>Address in memory where the data is to be read from. <code class="docutils literal notranslate"><span class="pre">Mandatory</span></code></p>
+<p>Address in memory where the data is to be written to. <code class="docutils literal notranslate"><span class="pre">Mandatory</span></code></p>
 <dl class="var">
-<dt id="_CPPv38fastRead">
-<span id="_CPPv28fastRead"></span><span id="fastRead__b"></span>bool <code class="descname">fastRead</code><br /></dt>
+<dt id="_CPPv34data">
+<span id="_CPPv24data"></span><span id="data__s"></span>size_t <code class="descname">data</code><br /></dt>
 <dd></dd></dl>
 
-<p>Refer to <a class="reference internal" href="advancedRead.html#noteonfastread"><span class="std std-ref">Advanced use</span></a> <code class="docutils literal notranslate"><span class="pre">Optional</span></code></p>
+<p>Data variable to write to the flash memory. <code class="docutils literal notranslate"><span class="pre">Mandatory</span></code></p>
+<dl class="var">
+<dt id="_CPPv310errorCheck">
+<span id="_CPPv210errorCheck"></span><span id="errorCheck__b"></span>bool <code class="descname">errorCheck</code><br /></dt>
+<dd></dd></dl>
+
+<p>Refer to <a class="reference internal" href="advancedWrite.html#noteonerrorcheck"><span class="std std-ref">Advanced use</span></a> <code class="docutils literal notranslate"><span class="pre">Optional</span></code></p>
 </div>
 <div class="section" id="what-they-do">
 <h2>What they do<a class="headerlink" href="#what-they-do" title="Permalink to this headline">¶</a></h2>
-<p>Return the value (of the datatype specified) that is stored at the address provided</p>
+<p>Write the data (of the datatype and size specified by the user) to the address provided</p>
+</div>
+<div class="section" id="returns-boolean">
+<h2>Returns <code class="docutils literal notranslate"><span class="pre">boolean</span></code><a class="headerlink" href="#returns-boolean" title="Permalink to this headline">¶</a></h2>
+<p>Returns <code class="docutils literal notranslate"><span class="pre">TRUE</span></code> if data written successfully, else returns <code class="docutils literal notranslate"><span class="pre">FALSE</span></code></p>
 </div>
 <div class="section" id="example-code">
 <h2>Example code:<a class="headerlink" href="#example-code" title="Permalink to this headline">¶</a></h2>
@@ -297,19 +307,25 @@
 
 <span class="n">SPIFlash</span> <span class="n">flash</span><span class="p">;</span>
 
-<span class="kt">uint8_t</span> <span class="n">dataIn</span><span class="p">;</span>     <span class="c1">// This data type should be changed depending on the type of data</span>
-                      <span class="c1">// being read from the flash memory</span>
 <span class="kt">uint32_t</span> <span class="n">_address</span><span class="p">;</span>
+<span class="c1">// This data type should be changed depending on the type of data being write to the flash memory</span>
+<span class="n">String</span> <span class="n">dataOut</span> <span class="o">=</span> <span class="s">&quot;This is a test String!&quot;</span><span class="p">;</span>
+
 
 <span class="kt">void</span> <span class="nf">setup</span><span class="p">()</span> <span class="p">{</span>
   <span class="n">flash</span><span class="p">.</span><span class="n">begin</span><span class="p">();</span>
   <span class="n">_address</span> <span class="o">=</span> <span class="n">flash</span><span class="p">.</span><span class="n">getAddress</span><span class="p">(</span><span class="k">sizeof</span><span class="p">(</span><span class="n">dataIn</span><span class="p">));</span>
-  <span class="n">dataIn</span> <span class="o">=</span> <span class="n">flash</span><span class="p">.</span><span class="n">readByte</span><span class="p">(</span><span class="n">_address</span><span class="p">);</span>    <span class="c1">// This function should be changed depending on the type of data</span>
-                                        <span class="c1">// being read from the flash memory</span>
   <span class="n">Serial</span><span class="p">.</span><span class="n">print</span><span class="p">(</span><span class="s">&quot;Address = &quot;</span><span class="p">);</span>
   <span class="n">Serial</span><span class="p">.</span><span class="n">println</span><span class="p">(</span><span class="n">_address</span><span class="p">);</span>
-  <span class="n">Serial</span><span class="p">.</span><span class="n">print</span><span class="p">(</span><span class="s">&quot;Data read : 0x&quot;</span><span class="p">);</span>
-  <span class="n">Serial</span><span class="p">.</span><span class="n">println</span><span class="p">(</span><span class="n">dataIn</span><span class="p">,</span> <span class="n">HEX</span><span class="p">);</span>
+
+  <span class="n">Serial</span><span class="p">.</span><span class="n">print</span><span class="p">(</span><span class="s">&quot;Data write &quot;</span><span class="p">);</span>
+  <span class="c1">// This function should be changed depending on the type of data being written to the flash memory</span>
+  <span class="k">if</span> <span class="p">(</span><span class="n">flash</span><span class="p">.</span><span class="n">writeStr</span><span class="p">(</span><span class="n">_address</span><span class="p">,</span> <span class="n">dataOut</span><span class="p">))</span> <span class="p">{</span>
+    <span class="n">Serial</span><span class="p">.</span><span class="n">println</span><span class="p">(</span><span class="s">&quot;successful&quot;</span><span class="p">);</span>
+  <span class="p">}</span>
+  <span class="k">else</span> <span class="p">{</span>
+    <span class="n">Serial</span><span class="p">.</span><span class="n">println</span><span class="p">(</span><span class="s">&quot;failed&quot;</span><span class="p">);</span>
+  <span class="p">}</span>
 <span class="p">}</span>
 
 <span class="kt">void</span> <span class="nf">loop</span><span class="p">()</span> <span class="p">{</span>
