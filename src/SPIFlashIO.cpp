@@ -1,13 +1,12 @@
-/* Arduino SPIMemory Library v.3.2.1
+/* Arduino SPIMemory Library v.3.3.0
  * Copyright (C) 2017 by Prajwal Bhattaram
  * Created by Prajwal Bhattaram - 19/05/2015
  * Modified by @boseji <salearj@hotmail.com> - 02/03/2017
- * Modified by Prajwal Bhattaram - 21/05/2018
+ * Modified by Prajwal Bhattaram - 19/06/2018
  *
  * This file is part of the Arduino SPIMemory Library. This library is for
- * Winbond NOR flash memory modules. In its current form it enables reading
- * and writing individual data variables, structs and arrays from and to various locations;
- * reading and writing pages; continuous read functions; sector, block and chip erase;
+ * Flash and FRAM memory modules. In its current form it enables reading,
+ * writing and erasing data from and to various locations;
  * suspending and resuming programming/erase and powering down for low power operation.
  *
  * This Library is free software: you can redistribute it and/or modify
@@ -531,6 +530,7 @@
    kb256Erase.supported = false;
    chipErase.opcode = CHIPERASE;
    chipErase.time = kb64Erase.time * 100L;
+   _pageSize = SPI_PAGESIZE;
 
    _getJedecId();
 
@@ -559,7 +559,7 @@
 
    if (_chip.supportedMan) {
      #ifdef RUNDIAGNOSTIC
-       Serial.println(F("No Chip size defined by user. Automated identification initiated."));
+       Serial.println(F("No Chip size defined by user. Checking library support."));
      #endif
      //Identify capacity
      for (uint8_t j = 0; j < sizeof(_capID); j++) {
@@ -574,8 +574,17 @@
      }
    }
    else {
-     _troubleshoot(UNKNOWNCHIP); //Error code for unidentified capacity
-     return false;
+     if (_chip.sfdpAvailable) {
+       #ifdef RUNDIAGNOSTIC
+         Serial.println("SFDP ID finished.");
+       #endif
+       return true;
+     }
+     else {
+       _troubleshoot(UNKNOWNCHIP); //Error code for unidentified capacity
+       return false;
+     }
+
    }
 
    if (!_chip.capacity) {

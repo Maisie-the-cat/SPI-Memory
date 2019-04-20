@@ -1,13 +1,12 @@
-/* Arduino SPIMemory Library v.3.2.1
+/* Arduino SPIMemory Library v.3.3.0
  * Copyright (C) 2017 by Prajwal Bhattaram
  * Created by Prajwal Bhattaram - 19/05/2015
  * Modified by @boseji <salearj@hotmail.com> - 02/03/2017
- * Modified by Prajwal Bhattaram - 21/05/2018
+ * Modified by Prajwal Bhattaram - 11/08/2018
  *
  * This file is part of the Arduino SPIMemory Library. This library is for
- * Winbond NOR flash memory modules. In its current form it enables reading
- * and writing individual data variables, structs and arrays from and to various locations;
- * reading and writing pages; continuous read functions; sector, block and chip erase;
+ * Flash and FRAM memory modules. In its current form it enables reading,
+ * writing and erasing data from and to various locations;
  * suspending and resuming programming/erase and powering down for low power operation.
  *
  * This Library is free software: you can redistribute it and/or modify
@@ -82,6 +81,7 @@ bool SPIFlash::begin(uint32_t flashChipSize) {
   bool retVal = _chipID(flashChipSize);
   _endSPI();
   chipPoweredDown = false;
+  _disableGlobalBlockProtect();
   return retVal;
 }
 
@@ -182,7 +182,7 @@ uint64_t SPIFlash::getUniqueID(void) {
 
 //Gets the next available address for use.
 // Takes the size of the data as an argument and returns a 32-bit address
-// All addresses in the in the sketch must be obtained via this function or not at all.
+// This function can be called anytime - even if there is preexisting data on the flash chip. It will simply find the next empty address block for the data.
 uint32_t SPIFlash::getAddress(uint16_t size) {
   if (!_addressCheck(currentAddress, size)){
     return false;
@@ -348,7 +348,49 @@ float SPIFlash::readFloat(uint32_t _addr, bool fastRead) {
 //    2. outputString --> String variable to write the output to
 //    3. fastRead --> defaults to false - executes _beginFastRead() if set to true
 bool SPIFlash::readStr(uint32_t _addr, String &data, bool fastRead) {
-  return _read(_addr, data, sizeof(data), fastRead);
+  //return _read(_addr, data, sizeof(data), fastRead, _STRING_);
+  #ifdef RUNDIAGNOSTIC
+    _spifuncruntime = micros();
+  #endif
+
+  uint32_t _sz = 0;
+
+  if (!_prep(READDATA, _addr, _sz)) {
+    return false;
+  }
+  else {
+    if (fastRead) {
+      _beginSPI(FASTREAD);
+    }
+    else {
+      _beginSPI(READDATA);
+    }
+    for (uint16_t i = 0; i < sizeof(_sz); i++) {
+      _sz |= (_nextByte(READ) << (8*i));
+    }
+    _endSPI();
+  }
+
+  char _inChar[_sz];
+
+  if (!_addressCheck((_addr + sizeof(_sz)), _sz) || !_notBusy()) {
+    return false;
+	}
+  if(fastRead) {
+    _beginSPI(FASTREAD);
+  }
+  else {
+    _beginSPI(READDATA);
+  }
+  _nextBuf(READDATA, (uint8_t*) &(*_inChar), _sz);
+  _endSPI();
+
+  data = String(_inChar);
+
+  #ifdef RUNDIAGNOSTIC
+    _spifuncruntime = micros() - _spifuncruntime;
+  #endif
+	return true;
 }
 
 // Writes a byte of data to a specific location in a page.
@@ -928,7 +970,105 @@ bool SPIFlash::writeFloat(uint32_t _addr, float data, bool errorCheck) {
 // WARNING: You can only write to previously erased memory locations (see datasheet).
 // Use the eraseSector()/eraseBlock32K/eraseBlock64K commands to first clear memory (write 0xFFs)
 bool SPIFlash::writeStr(uint32_t _addr, String &data, bool errorCheck) {
-  return _write(_addr, data, sizeof(data), errorCheck, _STRING_);
+
+  #ifdef RUNDIAGNOSTIC
+  _spifuncruntime = micros();
+  #endif
+
+  uint32_t _sz = (sizeof(char)*(data.length()+1));
+
+  char _outCharArray[_sz];
+  data.toCharArray(_outCharArray, _sz);
+
+  if(_isChipPoweredDown() || !_addressCheck(_addr, sizeof(_sz)) || !_notPrevWritten(_addr, sizeof(_sz)+_sz) || !_notBusy() || !_writeEnable()) {
+    return false;
+  }
+
+  _beginSPI(PAGEPROG);
+  for (uint8_t i = 0; i < sizeof(_sz); i++) {
+    _nextByte(WRITE, _sz >> (8*i));
+  }
+  CHIP_DESELECT
+  _endSPI();
+
+  if(!_addressCheck(_addr+sizeof(_sz), _sz) || !_notBusy() || !_writeEnable()) {
+    return false;
+  }
+  uint16_t maxBytes = SPI_PAGESIZE-(_addr % SPI_PAGESIZE);  // Force the first set of bytes to stay within the first page
+
+  if (_sz <= maxBytes) {
+    CHIP_SELECT
+    _nextByte(WRITE, PAGEPROG);
+    _transferAddress();
+    //_nextBuf(PAGEPROG, &_outCharArray[0], _sz);
+    for (uint16_t i = 0; i < _sz; ++i) {
+      _nextByte(WRITE, _outCharArray[i]);
+    }
+    CHIP_DESELECT
+  }
+  else {
+    uint16_t length = _sz;
+    uint16_t writeBufSz;
+    uint16_t data_offset = 0;
+
+    do {
+      writeBufSz = (length<=maxBytes) ? length : maxBytes;
+
+      CHIP_SELECT
+      _nextByte(WRITE, PAGEPROG);
+      _transferAddress();
+      for (uint16_t i = 0; i < writeBufSz; ++i) {
+        _nextByte(WRITE, _outCharArray[data_offset + i]);
+      }
+      CHIP_DESELECT
+
+      _currentAddress += writeBufSz;
+      data_offset += writeBufSz;
+      length -= writeBufSz;
+      maxBytes = 256;   // Now we can do up to 256 bytes per loop
+
+      if(!_notBusy() || !_writeEnable()){
+        return false;
+      }
+
+    } while (length > 0);
+  }
+
+  if (!errorCheck) {
+    _endSPI();
+    #ifdef RUNDIAGNOSTIC
+      _spifuncruntime = micros() - _spifuncruntime;
+    #endif
+    return true;
+  }
+  else {
+    if (!_notBusy()) {
+      return false;
+    }
+    _currentAddress = (_addr + sizeof(_sz));
+    char _inCharArray[_sz];
+
+    CHIP_SELECT
+    _nextByte(WRITE, READDATA);
+    _transferAddress();
+    for (uint8_t i = 0; i < _sz; i++) {
+      _inCharArray[i] = _nextByte(READ);
+    }
+    _endSPI();
+
+    for (uint8_t i = 0; i < _sz; i++) {
+      if (_inCharArray[i] != _outCharArray[i]) {
+        #ifdef RUNDIAGNOSTIC
+          _spifuncruntime = micros() - _spifuncruntime;
+          #endif
+          return false;
+        }
+    }
+    #ifdef RUNDIAGNOSTIC
+      _spifuncruntime = micros() - _spifuncruntime;
+    #endif
+  }
+  return true;
 }
 
 
