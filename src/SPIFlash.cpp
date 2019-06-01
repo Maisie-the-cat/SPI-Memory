@@ -1,13 +1,12 @@
-/* Arduino SPIMemory Library v.3.2.1
- * Copyright (C) 2017 by Prajwal Bhattaram
- * Created by Prajwal Bhattaram - 19/05/2015
+/* Arduino SPIMemory Library v.3.3.0
+ * Copyright (C) 2019 by Prajwal Bhattaram
+ * Created by Prajwal Bhattaram - 20/05/2015
  * Modified by @boseji <salearj@hotmail.com> - 02/03/2017
- * Modified by Prajwal Bhattaram - 21/05/2018
+ * Modified by Prajwal Bhattaram - 20/04/2019
  *
  * This file is part of the Arduino SPIMemory Library. This library is for
- * Winbond NOR flash memory modules. In its current form it enables reading
- * and writing individual data variables, structs and arrays from and to various locations;
- * reading and writing pages; continuous read functions; sector, block and chip erase;
+ * Flash and FRAM memory modules. In its current form it enables reading,
+ * writing and erasing data from and to various locations;
  * suspending and resuming programming/erase and powering down for low power operation.
  *
  * This Library is free software: you can redistribute it and/or modify
@@ -28,36 +27,75 @@
 #include "SPIFlash.h"
 
 // Constructor
-//If board has multiple SPI interfaces, this constructor lets the user choose between them
 // Adding Low level HAL API to initialize the Chip select pinMode on RTL8195A - @boseji <salearj@hotmail.com> 2nd March 2017
 #if defined (ARDUINO_ARCH_AVR)
 SPIFlash::SPIFlash(uint8_t cs) {
+  _SPIInUse = STDSPI;
   csPin = cs;
   cs_mask = digitalPinToBitMask(csPin);
   pinMode(csPin, OUTPUT);
   CHIP_DESELECT
 }
-#elif defined (ARDUINO_ARCH_SAMD) || defined (ARCH_STM32)
+#elif defined (ARDUINO_ARCH_SAMD) || defined (ARCH_STM32) || defined(ARDUINO_ARCH_ESP32)
 SPIFlash::SPIFlash(uint8_t cs, SPIClass *spiinterface) {
   _spi = spiinterface;  //Sets SPI interface - if no user selection is made, this defaults to SPI
+  if (_spi == &SPI) {
+    _SPIInUse = STDSPI;
+  }
+  else {
+    _SPIInUse = ALTSPI;
+  }
   csPin = cs;
   pinMode(csPin, OUTPUT);
   CHIP_DESELECT
 }
+
 #elif defined (BOARD_RTL8195A)
 SPIFlash::SPIFlash(PinName cs) {
+  _SPIInUse = STDSPI;
   gpio_init(&csPin, cs);
   gpio_dir(&csPin, PIN_OUTPUT);
   gpio_mode(&csPin, PullNone);
   gpio_write(&csPin, 1);
   CHIP_DESELECT
 }
+
 #else
+//#elif defined (ALTSPI)
+//If board has multiple SPI interfaces, this overloaded constructor lets the user choose between them. Currently only works with ESP32
+SPIFlash::SPIFlash(int8_t *SPIPinsArray) {
+  _nonStdSPI.sck = SPIPinsArray[0];
+  _nonStdSPI.miso = SPIPinsArray[1];
+  _nonStdSPI.mosi = SPIPinsArray[2];
+  _nonStdSPI.ss  = SPIPinsArray[3];
+  if (_nonStdSPI.ss == -1)
+  {
+    _troubleshoot(NOCHIPSELECTDECLARED, PRINTOVERRIDE);
+    return;
+  }
+  else {
+    csPin = _nonStdSPI.ss;
+  }
+
+  if (_nonStdSPI.sck == -1 || _nonStdSPI.sck == -1 || _nonStdSPI.sck == -1) {
+    _SPIInUse = STDSPI;
+  }
+  else {
+    _SPIInUse = ALTSPI;
+  }
+
+  pinMode(csPin, OUTPUT);
+  CHIP_DESELECT
+}
+
+//#else
 SPIFlash::SPIFlash(uint8_t cs) {
+  _SPIInUse = STDSPI;
   csPin = cs;
   pinMode(csPin, OUTPUT);
   CHIP_DESELECT
 }
+
 #endif
 
 //~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~//
@@ -67,14 +105,22 @@ SPIFlash::SPIFlash(uint8_t cs) {
 //Identifies chip and establishes parameters
 bool SPIFlash::begin(uint32_t flashChipSize) {
 #ifdef RUNDIAGNOSTIC
-  Serial.println("Chip Diagnostics initiated.");
+  Serial.println(F("Chip Diagnostics initiated."));
   Serial.println();
 #endif
 #ifdef HIGHSPEED
-  Serial.println("Highspeed mode initiated.");
+  Serial.println(F("Highspeed mode initiated."));
   Serial.println();
 #endif
-  BEGIN_SPI
+  if (_SPIInUse == ALTSPI) {
+    #if defined (ARDUINO_ARCH_ESP32)
+    SPI.begin(_nonStdSPI.sck, _nonStdSPI.miso, _nonStdSPI.mosi, _nonStdSPI.ss);
+    #endif
+  }
+  else {
+    BEGIN_SPI
+  }
+
 #ifdef SPI_HAS_TRANSACTION
   //Define the settings to be used by the SPI bus
   if (!_settings_set) {
@@ -88,6 +134,7 @@ bool SPIFlash::begin(uint32_t flashChipSize) {
   bool retVal = _chipID(flashChipSize);
   _endSPI();
   chipPoweredDown = false;
+  _disableGlobalBlockProtect();
   return retVal;
 }
 
@@ -193,7 +240,7 @@ uint64_t SPIFlash::getUniqueID(void) {
 
 //Gets the next available address for use.
 // Takes the size of the data as an argument and returns a 32-bit address
-// All addresses in the in the sketch must be obtained via this function or not at all.
+// This function can be called anytime - even if there is preexisting data on the flash chip. It will simply find the next empty address block for the data.
 uint32_t SPIFlash::getAddress(uint16_t size) {
   if (!_addressCheck(currentAddress, size)){
     return false;
@@ -359,7 +406,49 @@ float SPIFlash::readFloat(uint32_t _addr, bool fastRead) {
 //    2. outputString --> String variable to write the output to
 //    3. fastRead --> defaults to false - executes _beginFastRead() if set to true
 bool SPIFlash::readStr(uint32_t _addr, String &data, bool fastRead) {
-  return _read(_addr, data, sizeof(data), fastRead);
+  //return _read(_addr, data, sizeof(data), fastRead, _STRING_);
+  #ifdef RUNDIAGNOSTIC
+    _spifuncruntime = micros();
+  #endif
+
+  uint32_t _sz = 0;
+
+  if (!_prep(READDATA, _addr, _sz)) {
+    return false;
+  }
+  else {
+    if (fastRead) {
+      _beginSPI(FASTREAD);
+    }
+    else {
+      _beginSPI(READDATA);
+    }
+    for (uint16_t i = 0; i < sizeof(_sz); i++) {
+      _sz |= (_nextByte(READ) << (8*i));
+    }
+    _endSPI();
+  }
+
+  char _inChar[_sz];
+
+  if (!_addressCheck((_addr + sizeof(_sz)), _sz) || !_notBusy()) {
+    return false;
+	}
+  if(fastRead) {
+    _beginSPI(FASTREAD);
+  }
+  else {
+    _beginSPI(READDATA);
+  }
+  _nextBuf(READDATA, (uint8_t*) &(*_inChar), _sz);
+  _endSPI();
+
+  data = String(_inChar);
+
+  #ifdef RUNDIAGNOSTIC
+    _spifuncruntime = micros() - _spifuncruntime;
+  #endif
+	return true;
 }
 
 // Writes a byte of data to a specific location in a page.
@@ -939,7 +1028,105 @@ bool SPIFlash::writeFloat(uint32_t _addr, float data, bool errorCheck) {
 // WARNING: You can only write to previously erased memory locations (see datasheet).
 // Use the eraseSector()/eraseBlock32K/eraseBlock64K commands to first clear memory (write 0xFFs)
 bool SPIFlash::writeStr(uint32_t _addr, String &data, bool errorCheck) {
-  return _write(_addr, data, sizeof(data), errorCheck, _STRING_);
+
+  #ifdef RUNDIAGNOSTIC
+  _spifuncruntime = micros();
+  #endif
+
+  uint32_t _sz = (sizeof(char)*(data.length()+1));
+
+  char _outCharArray[_sz];
+  data.toCharArray(_outCharArray, _sz);
+
+  if(_isChipPoweredDown() || !_addressCheck(_addr, sizeof(_sz)) || !_notPrevWritten(_addr, sizeof(_sz)+_sz) || !_notBusy() || !_writeEnable()) {
+    return false;
+  }
+
+  _beginSPI(PAGEPROG);
+  for (uint8_t i = 0; i < sizeof(_sz); i++) {
+    _nextByte(WRITE, _sz >> (8*i));
+  }
+  CHIP_DESELECT
+  _endSPI();
+
+  if(!_addressCheck(_addr+sizeof(_sz), _sz) || !_notBusy() || !_writeEnable()) {
+    return false;
+  }
+  uint16_t maxBytes = SPI_PAGESIZE-(_addr % SPI_PAGESIZE);  // Force the first set of bytes to stay within the first page
+
+  if (_sz <= maxBytes) {
+    CHIP_SELECT
+    _nextByte(WRITE, PAGEPROG);
+    _transferAddress();
+    //_nextBuf(PAGEPROG, &_outCharArray[0], _sz);
+    for (uint16_t i = 0; i < _sz; ++i) {
+      _nextByte(WRITE, _outCharArray[i]);
+    }
+    CHIP_DESELECT
+  }
+  else {
+    uint16_t length = _sz;
+    uint16_t writeBufSz;
+    uint16_t data_offset = 0;
+
+    do {
+      writeBufSz = (length<=maxBytes) ? length : maxBytes;
+
+      CHIP_SELECT
+      _nextByte(WRITE, PAGEPROG);
+      _transferAddress();
+      for (uint16_t i = 0; i < writeBufSz; ++i) {
+        _nextByte(WRITE, _outCharArray[data_offset + i]);
+      }
+      CHIP_DESELECT
+
+      _currentAddress += writeBufSz;
+      data_offset += writeBufSz;
+      length -= writeBufSz;
+      maxBytes = 256;   // Now we can do up to 256 bytes per loop
+
+      if(!_notBusy() || !_writeEnable()){
+        return false;
+      }
+
+    } while (length > 0);
+  }
+
+  if (!errorCheck) {
+    _endSPI();
+    #ifdef RUNDIAGNOSTIC
+      _spifuncruntime = micros() - _spifuncruntime;
+    #endif
+    return true;
+  }
+  else {
+    if (!_notBusy()) {
+      return false;
+    }
+    _currentAddress = (_addr + sizeof(_sz));
+    char _inCharArray[_sz];
+
+    CHIP_SELECT
+    _nextByte(WRITE, READDATA);
+    _transferAddress();
+    for (uint8_t i = 0; i < _sz; i++) {
+      _inCharArray[i] = _nextByte(READ);
+    }
+    _endSPI();
+
+    for (uint8_t i = 0; i < _sz; i++) {
+      if (_inCharArray[i] != _outCharArray[i]) {
+        #ifdef RUNDIAGNOSTIC
+          _spifuncruntime = micros() - _spifuncruntime;
+          #endif
+          return false;
+        }
+    }
+    #ifdef RUNDIAGNOSTIC
+      _spifuncruntime = micros() - _spifuncruntime;
+    #endif
+  }
+  return true;
 }
 
 
@@ -969,9 +1156,9 @@ bool SPIFlash::eraseSection(uint32_t _addr, uint32_t _sz) {
   KB32Blocks = (noOf4KBEraseRuns % 16) / 8;
   KB4Blocks = (noOf4KBEraseRuns % 8);
   totalBlocks = KB64Blocks + KB32Blocks + KB4Blocks;
-  //Serial.print("noOf4KBEraseRuns: ");
+  //Serial.print(F("noOf4KBEraseRuns: "));
   //Serial.println(noOf4KBEraseRuns);
-  //Serial.print("totalBlocks: ");
+  //Serial.print(F("totalBlocks: "));
   //Serial.println(totalBlocks);
 
   uint16_t _eraseFuncOrder[totalBlocks];
@@ -997,7 +1184,7 @@ bool SPIFlash::eraseSection(uint32_t _addr, uint32_t _sz) {
     noOfEraseRunsB4Boundary = (_sz - _addressOverflow)/16;
     noOfEraseRunsB4Boundary += ((_sz - _addressOverflow) % 16) / 8;
     noOfEraseRunsB4Boundary += ((_sz - _addressOverflow) % 8);
-    //Serial.print("noOfEraseRunsB4Boundary: ");
+    //Serial.print(F("noOfEraseRunsB4Boundary: "));
     //Serial.println(noOfEraseRunsB4Boundary);
   }
   if (!_addressOverflow) {
@@ -1006,7 +1193,7 @@ bool SPIFlash::eraseSection(uint32_t _addr, uint32_t _sz) {
       _endSPI();
 
 
-      //Serial.print("_eraseFuncOrder: 0x");
+      //Serial.printF("_eraseFuncOrder: 0x"));
       //Serial.println(_eraseFuncOrder[j], HEX);
 
       uint16_t _timeFactor = 0;
@@ -1026,7 +1213,7 @@ bool SPIFlash::eraseSection(uint32_t _addr, uint32_t _sz) {
         if (!_prep(ERASEFUNC, (_addr + (_sz - _addressOverflow)), _sz)) {
           return false;
         }
-        //Serial.print("Overflow triggered");
+        //Serial.print(F("Overflow triggered"));
       }
     }
   }
